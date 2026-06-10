@@ -1,0 +1,37 @@
+# S1: four identical tenants at moderate load. The null-hypothesis scenario:
+# any fairness gap here is scheduler-induced, not workload-induced.
+[scenario]
+name = "fair_share"
+description = "4 identical chat tenants, aggregate load 0.8x capacity"
+duration_s = 600.0
+warmup_s = 60.0
+cooldown_s = 30.0
+rho = 0.8
+
+[[tenant]]
+name = "chat_a"
+rate_fraction = 0.25
+prompt_tokens = { mean = 512, cv = 0.8, min_tokens = 16, max_tokens = 2048 }
+output_tokens = { mean = 128, cv = 0.7, min_tokens = 8, max_tokens = 512 }
+slo = { ttft_ms = 1000, tpot_ms = 80 }
+
+[[tenant]]
+name = "chat_b"
+rate_fraction = 0.25
+prompt_tokens = { mean = 512, cv = 0.8, min_tokens = 16, max_tokens = 2048 }
+output_tokens = { mean = 128, cv = 0.7, min_tokens = 8, max_tokens = 512 }
+slo = { ttft_ms = 1000, tpot_ms = 80 }
+
+[[tenant]]
+name = "chat_c"
+rate_fraction = 0.25
+prompt_tokens = { mean = 512, cv = 0.8, min_tokens = 16, max_tokens = 2048 }
+output_tokens = { mean = 128, cv = 0.7, min_tokens = 8, max_tokens = 512 }
+slo = { ttft_ms = 1000, tpot_ms = 80 }
+
+[[tenant]]
+name = "chat_d"
+rate_fraction = 0.25
+prompt_tokens = { mean = 512, cv = 0.8, min_tokens = 16, max_tokens = 2048 }
+output_tokens = { mean = 128, cv = 0.7, min_tokens = 8, max_tokens = 512 }
+slo = { ttft_ms = 1000, tpot_ms = 80 }

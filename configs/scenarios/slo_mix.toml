@@ -1,0 +1,34 @@
+# S3: heterogeneous SLO classes. Run once against configs/engines/vllm.toml (FCFS,
+# priority labels ignored) and once against vllm_priority.toml (priority honored).
+# The comparison isolates what priority scheduling buys the interactive class and
+# what it costs the batch class.
+[scenario]
+name = "slo_mix"
+description = "interactive (high priority) + rag + batch (low priority) at 0.9x capacity"
+duration_s = 600.0
+warmup_s = 60.0
+cooldown_s = 30.0
+rho = 0.9
+
+[[tenant]]
+name = "interactive"
+rate_fraction = 0.5
+priority = "high"
+prompt_tokens = { mean = 512, cv = 0.8, min_tokens = 16, max_tokens = 2048 }
+output_tokens = { mean = 128, cv = 0.7, min_tokens = 8, max_tokens = 512 }
+slo = { ttft_ms = 1000, tpot_ms = 80 }
+
+[[tenant]]
+name = "rag"
+rate_fraction = 0.2
+prompt_tokens = { mean = 3072, cv = 0.3, min_tokens = 1024, max_tokens = 6144 }
+output_tokens = { mean = 256, cv = 0.5, min_tokens = 32, max_tokens = 768 }
+slo = { ttft_ms = 2500, tpot_ms = 100 }
+
+[[tenant]]
+name = "batch"
+rate_fraction = 0.3
+priority = "low"
+prompt_tokens = { mean = 1024, cv = 0.6, min_tokens = 64, max_tokens = 4096 }
+output_tokens = { mean = 512, cv = 0.6, min_tokens = 32, max_tokens = 1024 }
+slo = { ttft_ms = 15000, tpot_ms = 200 }

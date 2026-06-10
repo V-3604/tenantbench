@@ -1,0 +1,19 @@
+# vLLM with the default FCFS scheduler.
+# Start the server inside WSL2 first (see RUNBOOK.md), or pass launch_cmd to an orchestrator.
+[engine]
+name = "vllm-fcfs"
+kind = "vllm"
+base_url = "http://127.0.0.1:8000"
+health_path = "/health"
+metrics_path = "/metrics"
+scrape_metrics = [
+    "vllm:num_requests_running",
+    "vllm:num_requests_waiting",
+    "vllm:num_preemptions",
+    "vllm:gpu_cache_usage_perc",
+]
+launch_cmd = "vllm serve {model} --port 8000 --gpu-memory-utilization 0.92 --max-model-len 8192 --disable-log-requests"
+
+[engine.extra_body]
+# Forces exact output lengths so scheduling load is controlled; content is irrelevant.
+ignore_eos = true

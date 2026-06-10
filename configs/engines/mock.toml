@@ -1,0 +1,6 @@
+# GPU-free mock engine for demos and integration tests.
+# Start it with: tenantbench mockserve --port 8100
+[engine]
+name = "mock"
+kind = "mock"
+base_url = "http://127.0.0.1:8100"

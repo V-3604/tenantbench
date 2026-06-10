@@ -1,0 +1,24 @@
+# S4: sustained overload at 1.4x capacity. No scheduler can serve everyone; the
+# question is who pays. Measures graceful-degradation shape: starvation incidence,
+# fairness under scarcity, and whether the engine collapses or sheds load evenly.
+[scenario]
+name = "overload"
+description = "chat + batch at 1.4x capacity for the full window"
+duration_s = 600.0
+warmup_s = 120.0
+cooldown_s = 60.0
+rho = 1.4
+
+[[tenant]]
+name = "chat"
+rate_fraction = 0.6
+prompt_tokens = { mean = 512, cv = 0.8, min_tokens = 16, max_tokens = 2048 }
+output_tokens = { mean = 128, cv = 0.7, min_tokens = 8, max_tokens = 512 }
+slo = { ttft_ms = 1000, tpot_ms = 80 }
+
+[[tenant]]
+name = "batch"
+rate_fraction = 0.4
+prompt_tokens = { mean = 1024, cv = 0.6, min_tokens = 64, max_tokens = 4096 }
+output_tokens = { mean = 512, cv = 0.6, min_tokens = 32, max_tokens = 1024 }
+slo = { ttft_ms = 15000, tpot_ms = 200 }

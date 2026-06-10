@@ -1,0 +1,22 @@
+# vLLM with priority scheduling enabled. Lower priority value = served earlier.
+[engine]
+name = "vllm-priority"
+kind = "vllm"
+base_url = "http://127.0.0.1:8000"
+health_path = "/health"
+metrics_path = "/metrics"
+priority_field = "priority"
+scrape_metrics = [
+    "vllm:num_requests_running",
+    "vllm:num_requests_waiting",
+    "vllm:num_preemptions",
+    "vllm:gpu_cache_usage_perc",
+]
+launch_cmd = "vllm serve {model} --port 8000 --gpu-memory-utilization 0.92 --max-model-len 8192 --disable-log-requests --scheduling-policy priority"
+
+[engine.priority_values]
+high = 0
+low = 100
+
+[engine.extra_body]
+ignore_eos = true

@@ -1,0 +1,24 @@
+# S5: prefill asymmetry / head-of-line blocking. Short interactive requests share
+# the engine with long-prefill RAG requests. Run with chunked prefill enabled vs
+# disabled (engine-side flag) to quantify how much chunking protects short requests.
+[scenario]
+name = "prefill_mix"
+description = "short chat + long-prefill rag at 0.85x capacity"
+duration_s = 600.0
+warmup_s = 60.0
+cooldown_s = 30.0
+rho = 0.85
+
+[[tenant]]
+name = "chat"
+rate_fraction = 0.7
+prompt_tokens = { mean = 256, cv = 0.5, min_tokens = 16, max_tokens = 1024 }
+output_tokens = { mean = 128, cv = 0.7, min_tokens = 8, max_tokens = 512 }
+slo = { ttft_ms = 1000, tpot_ms = 80 }
+
+[[tenant]]
+name = "rag"
+rate_fraction = 0.3
+prompt_tokens = { mean = 4096, cv = 0.2, min_tokens = 2048, max_tokens = 6144 }
+output_tokens = { mean = 256, cv = 0.5, min_tokens = 32, max_tokens = 768 }
+slo = { ttft_ms = 2500, tpot_ms = 100 }

@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tenantbench"
+version = "0.1.0"
+description = "Multi-tenant goodput and fairness benchmark for LLM inference engines"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Varshith Gowda K" }]
+keywords = ["llm", "inference", "benchmark", "fairness", "goodput", "slo", "vllm", "sglang"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Benchmark",
+]
+dependencies = [
+    "aiohttp>=3.9",
+    "numpy>=1.26",
+    "tokenizers>=0.19",
+    "huggingface_hub>=0.23",
+]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.8"]
+dev = ["pytest>=8.0", "ruff>=0.4", "black>=24.0", "matplotlib>=3.8"]
+
+[project.scripts]
+tenantbench = "tenantbench.cli:main"
+
+[project.urls]
+Repository = "https://github.com/V-3604/tenantbench"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["integration: end-to-end tests against the mock engine"]

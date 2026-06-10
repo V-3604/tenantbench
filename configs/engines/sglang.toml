@@ -1,0 +1,14 @@
+# SGLang with the default scheduler.
+# Per-request priority on SGLang requires a verified field name; leave priority_field
+# unset until the verification step in RUNBOOK.md confirms it for the pinned version.
+[engine]
+name = "sglang"
+kind = "sglang"
+base_url = "http://127.0.0.1:30000"
+health_path = "/health"
+metrics_path = "/metrics"
+scrape_metrics = ["sglang:num_running_reqs", "sglang:num_queue_reqs", "sglang:token_usage"]
+launch_cmd = "python -m sglang.launch_server --model-path {model} --port 30000 --mem-fraction-static 0.85"
+
+[engine.extra_body]
+ignore_eos = true

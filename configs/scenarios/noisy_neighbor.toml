@@ -1,0 +1,27 @@
+# S2: noisy neighbor. A well-behaved interactive tenant shares the engine with a
+# batch tenant that bursts to 5x its base rate for 3 minutes mid-run, pushing
+# aggregate offered load to ~1.8x capacity during the burst.
+# Compare the victim's metrics against victim_baseline.toml (same victim, no neighbor)
+# via: tenantbench analyze --run <this run> --baseline <baseline run>
+[scenario]
+name = "noisy_neighbor"
+description = "interactive victim + bursting batch aggressor (5x burst, 180s-360s)"
+duration_s = 600.0
+warmup_s = 60.0
+cooldown_s = 30.0
+rho = 0.6
+
+[[tenant]]
+name = "victim"
+rate_fraction = 0.5
+prompt_tokens = { mean = 512, cv = 0.8, min_tokens = 16, max_tokens = 2048 }
+output_tokens = { mean = 128, cv = 0.7, min_tokens = 8, max_tokens = 512 }
+slo = { ttft_ms = 1000, tpot_ms = 80 }
+
+[[tenant]]
+name = "aggressor"
+rate_fraction = 0.5
+arrival = { kind = "onoff", burst_start_s = 180.0, burst_end_s = 360.0, burst_multiplier = 5.0 }
+prompt_tokens = { mean = 1024, cv = 0.6, min_tokens = 64, max_tokens = 4096 }
+output_tokens = { mean = 512, cv = 0.6, min_tokens = 32, max_tokens = 1024 }
+slo = { ttft_ms = 15000, tpot_ms = 200 }
