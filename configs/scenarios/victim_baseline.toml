@@ -1,5 +1,5 @@
 # Baseline pair for noisy_neighbor.toml: the victim tenant alone at the same
-# absolute rate (0.5 fraction x rho 0.6 = rho 0.3 solo). Degradation ratios in
+# absolute rate (0.5 fraction x rho 0.50 = rho 0.25 solo). Degradation ratios in
 # `tenantbench analyze --baseline` divide noisy_neighbor metrics by these.
 [scenario]
 name = "victim_baseline"
@@ -7,7 +7,7 @@ description = "noisy_neighbor victim alone at identical absolute rate"
 duration_s = 600.0
 warmup_s = 60.0
 cooldown_s = 30.0
-rho = 0.3
+rho = 0.25
 
 [[tenant]]
 name = "victim"

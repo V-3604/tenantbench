@@ -1,0 +1,38 @@
+# S4: token-allocation fairness (the allocation counterpart to noisy_neighbor's
+# latency isolation). Two identical tenants heavily oversubscribe the engine so the
+# scheduler must decide whose tokens get served. Under FCFS (vllm.toml, priority
+# labels ignored) both tenants starve equally and Jain stays near 1.0. Under
+# priority (vllm_priority.toml) tenant_hi wins the capacity and
+# tenant_lo starves, so Jain falls toward 0.5. The same priority scheduler that
+# protects the victim in noisy_neighbor is the source of unfairness here: that
+# isolation-vs-allocation tension is the headline. Both tenants use 768/320 so the
+# mix768 capacity probe applies. NOTE rho is high (4.5): the probe's TTFT-stability
+# capacity (~0.93 rps) sits ~2.3x below the real queue-collapse ceiling (~2.1 rps,
+# measured from noisy_neighbor), so rho must clear that gap to truly saturate; 4.5
+# puts the load at ~2x the real ceiling. At rho 1.5 the engine was not saturated
+# (both tenants got 100% SLO under FCFS) so the scheduler had nothing to arbitrate.
+# Run with --request-timeout-s 120 so starved tenant_lo requests fail fast.
+# Read fairness from summary.json "fairness.jain_service", not the degradation table.
+[scenario]
+name = "token_contention"
+description = "two identical tenants oversubscribed, high vs low priority"
+duration_s = 600.0
+warmup_s = 60.0
+cooldown_s = 30.0
+rho = 4.5
+
+[[tenant]]
+name = "tenant_hi"
+priority = "high"
+rate_fraction = 0.5
+prompt_tokens = { mean = 768, cv = 0.6, min_tokens = 64, max_tokens = 4096 }
+output_tokens = { mean = 320, cv = 0.6, min_tokens = 16, max_tokens = 1024 }
+slo = { ttft_ms = 1000, tpot_ms = 80 }
+
+[[tenant]]
+name = "tenant_lo"
+priority = "low"
+rate_fraction = 0.5
+prompt_tokens = { mean = 768, cv = 0.6, min_tokens = 64, max_tokens = 4096 }
+output_tokens = { mean = 320, cv = 0.6, min_tokens = 16, max_tokens = 1024 }
+slo = { ttft_ms = 1000, tpot_ms = 80 }

@@ -37,7 +37,7 @@ The mock engine is a queueing test double, not a simulator. Its numbers demonstr
 
 ```bash
 # 1. Start vLLM (see RUNBOOK.md for the RTX 5070 Ti / WSL2 path)
-vllm serve Qwen/Qwen3-8B-FP8 --port 8000 --max-model-len 8192 --disable-log-requests
+vllm serve Qwen/Qwen3-8B-FP8 --port 8000 --max-model-len 8192
 
 # 2. Measure sustainable capacity once per engine config
 tenantbench probe --engine configs/engines/vllm.toml --out results/capacity/vllm

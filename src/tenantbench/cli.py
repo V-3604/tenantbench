@@ -163,6 +163,8 @@ def _cmd_probe(args: argparse.Namespace) -> int:
         out_dir=Path(args.out),
         start_rps=args.start_rps,
         duration_s=args.duration_s,
+        prompt_tokens=args.prompt_tokens,
+        output_tokens=args.output_tokens,
         seed=args.seed,
         workers=args.workers,
     )
@@ -220,6 +222,8 @@ def main(argv: list[str] | None = None) -> int:
     probe.add_argument("--model", default="Qwen/Qwen3-8B-FP8")
     probe.add_argument("--tokenizer", default="Qwen/Qwen3-8B-FP8")
     probe.add_argument("--start-rps", type=float, default=0.5)
+    probe.add_argument("--prompt-tokens", type=int, default=512)
+    probe.add_argument("--output-tokens", type=int, default=128)
     probe.add_argument("--duration-s", type=float, default=75.0)
     probe.add_argument("--seed", type=int, default=0)
     probe.add_argument("--workers", type=int, default=4)
