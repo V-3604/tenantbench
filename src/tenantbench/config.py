@@ -108,11 +108,15 @@ class ScenarioSpec:
         return (self.warmup_s, self.duration_s - self.cooldown_s)
 
 
+_BACKENDS = ("openai_completions", "openai_chat", "gemini", "bedrock")
+
+
 @dataclass(frozen=True)
 class EngineSpec:
     name: str
     kind: str
     base_url: str
+    backend: str = ""
     completions_path: str = "/v1/completions"
     health_path: str = "/health"
     metrics_path: str | None = None
@@ -121,10 +125,17 @@ class EngineSpec:
     launch_cmd: str | None = None
     extra_body: dict[str, Any] = field(default_factory=dict)
     scrape_metrics: tuple[str, ...] = ()
+    region: str | None = None
 
     def __post_init__(self) -> None:
-        if self.kind not in ("vllm", "sglang", "mock", "openai"):
-            raise ValueError(f"EngineSpec.kind must be vllm|sglang|mock|openai, got {self.kind!r}")
+        if self.kind not in ("vllm", "sglang", "mock", "openai", "bedrock", "gemini"):
+            raise ValueError(
+                f"EngineSpec.kind must be vllm|sglang|mock|openai|bedrock|gemini, got {self.kind!r}"
+            )
+        if self.backend and self.backend not in _BACKENDS:
+            raise ValueError(
+                f"EngineSpec.backend must be one of {_BACKENDS} or empty, got {self.backend!r}"
+            )
         if self.priority_field is not None:
             missing = {"high", "low"} - set(self.priority_values)
             if missing:
@@ -205,6 +216,7 @@ def load_engine(path: Path) -> EngineSpec:
         name=e["name"],
         kind=e["kind"],
         base_url=e["base_url"].rstrip("/"),
+        backend=e.get("backend", ""),
         completions_path=e.get("completions_path", "/v1/completions"),
         health_path=e.get("health_path", "/health"),
         metrics_path=e.get("metrics_path"),
@@ -213,4 +225,5 @@ def load_engine(path: Path) -> EngineSpec:
         launch_cmd=e.get("launch_cmd"),
         extra_body=e.get("extra_body", {}),
         scrape_metrics=tuple(e.get("scrape_metrics", ())),
+        region=e.get("region"),
     )

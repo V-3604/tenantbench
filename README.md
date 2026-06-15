@@ -53,6 +53,12 @@ tenantbench analyze --run results/noisy_neighbor/vllm-fcfs/* --out report.md --p
 
 Every run directory contains `records.jsonl` (raw per-request timings), `summary.json` (all metrics), `config.json` (the fully resolved configuration), `env.json` (package, driver, and engine versions), and optionally `server_metrics.jsonl` (engine queue depth and preemption counters sampled at 1 Hz).
 
+## Provider backends and the isolation audit
+
+Beyond the local engine, tenantbench probes production multi-tenant APIs (Amazon Bedrock, OpenAI, Gemini) to measure how much each provider's own latency distribution shifts under load and self-induced contention. This is an isolation-stability comparison, never a raw-speed comparison: each provider runs a different model on different hardware, so "provider A is faster than B" is not a claim this study makes.
+
+A *backend* maps one provider's streaming API onto the same per-request record the local engine produces, so the goodput, fairness, and TTFT analysis is unchanged across all targets. Select a backend with the `backend` field in an engine config; local configs default to the OpenAI-completions path and need no change. See [BACKENDS.md](BACKENDS.md) for the contract and how to add a provider, [PHASE0_FINDINGS.md](PHASE0_FINDINGS.md) for the verified per-provider prices, limits, and streaming/cache behavior, and [RESEARCH_DIRECTION.md](RESEARCH_DIRECTION.md) for the framing. Every paid path is dry-runnable, prints its projected cost, and enforces `--max-spend` / `--max-requests` caps.
+
 ## Scenarios
 
 | scenario | question it answers |

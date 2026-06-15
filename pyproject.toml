@@ -28,7 +28,8 @@ dependencies = [
 
 [project.optional-dependencies]
 plots = ["matplotlib>=3.8"]
-dev = ["pytest>=8.0", "ruff>=0.4", "black>=24.0", "matplotlib>=3.8"]
+bedrock = ["boto3>=1.34"]
+dev = ["pytest>=8.0", "ruff>=0.4", "black>=24.0", "matplotlib>=3.8", "boto3>=1.34"]
 
 [project.scripts]
 tenantbench = "tenantbench.cli:main"

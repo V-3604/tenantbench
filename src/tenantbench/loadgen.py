@@ -20,32 +20,10 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-import aiohttp
-
+from tenantbench.backends import make_backend
+from tenantbench.backends.base import RequestRecord
 from tenantbench.config import EngineSpec
 from tenantbench.schedule import ScheduledRequest
-
-_NETWORK_ERRORS = (aiohttp.ClientError, ConnectionError, OSError)
-
-
-@dataclass
-class RequestRecord:
-    index: int
-    tenant: str
-    worker_id: int
-    scheduled_at_s: float
-    sent_at_s: float | None
-    first_chunk_at_s: float | None
-    done_at_s: float | None
-    target_prompt_tokens: int
-    target_output_tokens: int
-    usage_prompt_tokens: int | None
-    usage_output_tokens: int | None
-    num_chunks: int
-    status: str
-    http_status: int | None
-    finish_reason: str | None
-    error_detail: str | None
 
 
 @dataclass
@@ -59,116 +37,15 @@ class WorkerConfig:
     records_path: str
 
 
-def _build_body(req: ScheduledRequest, cfg: WorkerConfig) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "model": cfg.model_id,
-        "prompt": req.prompt,
-        "max_tokens": req.target_output_tokens,
-        "temperature": 0.0,
-        "stream": True,
-        "stream_options": {"include_usage": True},
-    }
-    body.update(cfg.engine.extra_body)
-    if req.priority is not None and cfg.engine.priority_field is not None:
-        body[cfg.engine.priority_field] = cfg.engine.priority_value(req.priority)
-    return body
-
-
-async def _do_request(
-    session: aiohttp.ClientSession,
-    req: ScheduledRequest,
-    cfg: WorkerConfig,
-    start_at: float,
-) -> RequestRecord:
-    url = cfg.engine.base_url + cfg.engine.completions_path
-    body = _build_body(req, cfg)
-    sent_at = time.perf_counter() - start_at
-    first_chunk_at: float | None = None
-    done_at: float | None = None
-    num_chunks = 0
-    usage_prompt: int | None = None
-    usage_output: int | None = None
-    finish_reason: str | None = None
-    status = "ok"
-    http_status: int | None = None
-    error_detail: str | None = None
-
-    try:
-        async with session.post(url, json=body) as resp:
-            http_status = resp.status
-            if resp.status != 200:
-                detail = (await resp.text())[:300]
-                return RequestRecord(
-                    index=req.index,
-                    tenant=req.tenant,
-                    worker_id=cfg.worker_id,
-                    scheduled_at_s=req.issue_at_s,
-                    sent_at_s=sent_at,
-                    first_chunk_at_s=None,
-                    done_at_s=time.perf_counter() - start_at,
-                    target_prompt_tokens=req.target_prompt_tokens,
-                    target_output_tokens=req.target_output_tokens,
-                    usage_prompt_tokens=None,
-                    usage_output_tokens=None,
-                    num_chunks=0,
-                    status="http_error",
-                    http_status=resp.status,
-                    finish_reason=None,
-                    error_detail=detail,
-                )
-            async for raw_line in resp.content:
-                line = raw_line.strip()
-                if not line.startswith(b"data:"):
-                    continue
-                payload = line[5:].strip()
-                if payload == b"[DONE]":
-                    break
-                chunk = json.loads(payload)
-                choices = chunk.get("choices") or []
-                if choices:
-                    if choices[0].get("text"):
-                        num_chunks += 1
-                        if first_chunk_at is None:
-                            first_chunk_at = time.perf_counter() - start_at
-                    if choices[0].get("finish_reason"):
-                        finish_reason = choices[0]["finish_reason"]
-                usage = chunk.get("usage")
-                if usage:
-                    usage_prompt = usage.get("prompt_tokens")
-                    usage_output = usage.get("completion_tokens")
-        done_at = time.perf_counter() - start_at
-    except TimeoutError:
-        status = "timeout"
-        done_at = time.perf_counter() - start_at
-    except _NETWORK_ERRORS as exc:
-        status = f"error:{type(exc).__name__}"
-        error_detail = str(exc)[:300]
-        done_at = time.perf_counter() - start_at
-
-    return RequestRecord(
-        index=req.index,
-        tenant=req.tenant,
-        worker_id=cfg.worker_id,
-        scheduled_at_s=req.issue_at_s,
-        sent_at_s=sent_at,
-        first_chunk_at_s=first_chunk_at,
-        done_at_s=done_at,
-        target_prompt_tokens=req.target_prompt_tokens,
-        target_output_tokens=req.target_output_tokens,
-        usage_prompt_tokens=usage_prompt,
-        usage_output_tokens=usage_output,
-        num_chunks=num_chunks,
-        status=status,
-        http_status=http_status,
-        finish_reason=finish_reason,
-        error_detail=error_detail,
-    )
-
-
 async def _worker_async(cfg: WorkerConfig, barrier, shared_start) -> None:
-    connector = aiohttp.TCPConnector(limit=cfg.max_connections)
-    timeout = aiohttp.ClientTimeout(total=cfg.request_timeout_s, sock_connect=30)
-    async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
+    backend = make_backend(
+        engine=cfg.engine,
+        model_id=cfg.model_id,
+        request_timeout_s=cfg.request_timeout_s,
+        max_connections=cfg.max_connections,
+        worker_id=cfg.worker_id,
+    )
+    async with backend:
         barrier.wait()
         barrier.wait()
         start_at: float = shared_start.value
@@ -177,7 +54,7 @@ async def _worker_async(cfg: WorkerConfig, barrier, shared_start) -> None:
             delay = (start_at + req.issue_at_s) - time.perf_counter()
             if delay > 0:
                 await asyncio.sleep(delay)
-            tasks.append(asyncio.create_task(_do_request(session, req, cfg, start_at)))
+            tasks.append(asyncio.create_task(backend.send(req, start_at)))
         records = await asyncio.gather(*tasks)
 
     with open(cfg.records_path, "w", encoding="utf-8") as f:
